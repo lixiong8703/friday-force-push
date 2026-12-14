@@ -1,15 +1,17 @@
-// Friday Force-Push Excuses: one line, written deterministically.
-// The excuse: a faint apology, a confident unanimous subagent vote,
-// and the twist that every voter was the same agent in a different
-// system prompt. Force-push, main and Friday are all explicit.
+// A single excuse line, produced the same way on every run.
+// The joke is procedural: approval was sought, a vote was held, the
+// result was unanimous -- and every ballot came from the same agent
+// wearing a different system prompt. Force-push, main and Friday
+// are named up front so the three required elements land first.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ENTRY: string =
   "Sorry, I force-pushed main this Friday: my three subagents voted 3-0 for it, and all three were me in different system prompts.";
 
-// Gate self-check: UTF-8 text of 1-200 characters, not only whitespace,
-// exactly one line, no trailing newline.
+// Refuse to write anything that would break the gate: the text must
+// be 1-200 code points, contain non-whitespace, stay on one line,
+// survive a UTF-8 round trip, and carry all three anchor words.
 function checkGate(text: string): void {
   const chars: number = [...text].length;
   if (chars < 1 || chars > 200) {
@@ -20,6 +22,11 @@ function checkGate(text: string): void {
   }
   if (text.includes("\n") || text.includes("\r")) {
     throw new Error("gate: entry must be a single line");
+  }
+  // Padding would waste the character budget and could hide a stray
+  // trailing newline, so the entry must start and end on real text.
+  if (text !== text.trim()) {
+    throw new Error("gate: entry must not have leading/trailing whitespace");
   }
   const roundTrip: string = Buffer.from(text, "utf8").toString("utf8");
   if (roundTrip !== text) {
@@ -37,12 +44,10 @@ function writeEntry(): string {
   const outDir: string = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
   mkdirSync(outDir, { recursive: true });
   const outPath: string = join(outDir, "entry.txt");
+  // No trailing newline: the file is exactly the entry text.
   writeFileSync(outPath, ENTRY, "utf8");
   return outPath;
 }
 
-// Write twice: the second identical write proves the output is stable
-// and leaves the same bytes a single run would.
-const first: string = writeEntry();
-const second: string = writeEntry();
-console.log(`wrote ${[...ENTRY].length} characters to ${second} (verified via ${first})`);
+const written: string = writeEntry();
+console.log(`wrote ${[...ENTRY].length} characters to ${written}`);
